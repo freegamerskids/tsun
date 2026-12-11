@@ -8,6 +8,7 @@
 //! Layout: [`theme`] holds the palette/styles/icons, [`widgets`] the shared controls, and
 //! [`ui`] the view modules, one per area.
 
+mod aac;
 mod app;
 mod art;
 mod audio;

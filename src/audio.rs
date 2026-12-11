@@ -1,7 +1,8 @@
 //! Native Rust audio playback for the tsun TIDAL client.
 //!
-//! Playback is fully in-process: there is no `mpv`/`ffmpeg` subprocess. Decoding
-//! and output use the [`symphonia`] and [`cpal`] crates.
+//! Playback is fully in-process: there is no `mpv`/`ffmpeg` subprocess. Demuxing
+//! and decoding use [`symphonia`], except AAC, which libavcodec decodes (see
+//! [`crate::aac`]); output uses [`cpal`].
 //!
 //! # Sources
 //!
@@ -1404,7 +1405,7 @@ impl Session {
                 .ok_or_else(|| "the audio stream contains no audio track".to_string())?;
             (track.id, track.codec_params.clone())
         };
-        let decoder = symphonia::default::get_codecs()
+        let decoder = crate::aac::CODECS
             .make(&codec_params, &DecoderOptions::default())
             .map_err(|error| format!("unsupported audio codec: {error}"))?;
 
@@ -1903,7 +1904,7 @@ fn playback(
             }
             Err(SymphoniaError::ResetRequired) => {
                 if let Some(track) = session.format.default_track() {
-                    if let Ok(fresh) = symphonia::default::get_codecs()
+                    if let Ok(fresh) = crate::aac::CODECS
                         .make(&track.codec_params, &DecoderOptions::default())
                     {
                         session.decoder = fresh;

@@ -25,6 +25,10 @@ pub(crate) enum Route {
     /// One carousel's whole list, opened by its "View all" button. The id names the snapshot the
     /// page holds in `Ui::view_all`.
     ViewAll(u64),
+    /// The user's own uploads, one of their folders, and one release.
+    Studio,
+    StudioFolder(String),
+    StudioRelease(u64),
 }
 
 impl Route {
@@ -45,6 +49,9 @@ impl Route {
             Route::LocalAlbum(key) => format!("localalbum:{key}"),
             Route::LocalArtist(name) => format!("localartist:{name}"),
             Route::ViewAll(id) => format!("viewall:{id}"),
+            Route::Studio => "studio".to_owned(),
+            Route::StudioFolder(id) => format!("studiofolder:{id}"),
+            Route::StudioRelease(id) => format!("studiorelease:{id}"),
         }
     }
 
@@ -67,6 +74,9 @@ impl Route {
             ("local", _) => Some(Route::Local),
             ("localalbum", Some(key)) if !key.is_empty() => Some(Route::LocalAlbum(key.to_owned())),
             ("localartist", Some(name)) if !name.is_empty() => Some(Route::LocalArtist(name.to_owned())),
+            ("studio", _) => Some(Route::Studio),
+            ("studiofolder", Some(id)) if !id.is_empty() => Some(Route::StudioFolder(id.to_owned())),
+            ("studiorelease", Some(id)) => id.parse().ok().map(Route::StudioRelease),
             _ => None,
         }
     }
@@ -86,6 +96,8 @@ impl Route {
             Route::LocalAlbum(_) => Page::LocalAlbum,
             Route::LocalArtist(_) => Page::LocalArtist,
             Route::ViewAll(_) => Page::ViewAll,
+            Route::Studio | Route::StudioFolder(_) => Page::Studio,
+            Route::StudioRelease(_) => Page::StudioRelease,
         }
     }
 }

@@ -2174,9 +2174,67 @@ impl Client {
             .map_err(|error| format!("unexpected TIDAL response from {path}: {error}"))
     }
 
+    /// GETs a JSON:API document from TIDAL's public API gateway (`openapi.tidal.com/v2`).
+    pub(crate) fn openapi_get(
+        &mut self,
+        path: &str,
+        query: &[(&str, String)],
+    ) -> Result<Value, String> {
+        self.api_json_at(OPENAPI_BASE, path, query)
+    }
+
+    /// Sends a JSON:API write to the same gateway and returns the answered document, or
+    /// `Value::Null` when TIDAL answers with no body. One idempotency key covers the call and
+    /// its retry after a token refresh, so a refreshed create is never applied twice.
+    pub(crate) fn openapi_send(
+        &mut self,
+        method: ureq::http::Method,
+        path: &str,
+        body: &Value,
+    ) -> Result<Value, String> {
+        let headers = [
+            ("Idempotency-Key", random_uuid()?),
+            ("Content-Type", "application/vnd.api+json".to_owned()),
+        ];
+        let payload = body.to_string();
+        let outcome = self.request_with_refresh(|client, token| {
+            if method == ureq::http::Method::DELETE {
+                return client.http_delete_once(token, OPENAPI_BASE, path, &[], &headers[..1]);
+            }
+            let url = format!("{OPENAPI_BASE}{path}");
+            let request = if method == ureq::http::Method::PATCH {
+                client.agent.patch(url)
+            } else {
+                client.agent.post(url)
+            };
+            let response = apply_request(request, token, &[], &headers)
+                .send(payload.as_str())
+                .map_err(|error| ApiFailure::Other(format!("TIDAL network error: {error}")))?;
+            read_outcome(response)
+        })?;
+        expect_success(&outcome)?;
+        if outcome.body.trim().is_empty() {
+            return Ok(Value::Null);
+        }
+        serde_json::from_str(&outcome.body)
+            .map_err(|error| format!("unexpected TIDAL response from {path}: {error}"))
+    }
+
+    /// Whether the account has accepted TIDAL's upload terms. They are accepted on tidal.com:
+    /// tsun only reads the answer. An account that never did has no record (404).
+    pub(crate) fn upload_terms_accepted(&mut self) -> Result<bool, String> {
+        let outcome = self.api_outcome_get_at(API_V2_BASE, "/upload/terms", &[])?;
+        if outcome.status == 404 {
+            return Ok(false);
+        }
+        expect_success(&outcome)?;
+        Ok(serde_json::from_str::<Value>(&outcome.body)
+            .is_ok_and(|terms| terms.get("acceptedAt").is_some_and(|at| !at.is_null())))
+    }
+
     /// The `countryCode` query parameter TIDAL expects, when the session knows
     /// the country. Some mutation endpoints reject requests without it.
-    fn country_params(&self) -> Vec<(&'static str, String)> {
+    pub(crate) fn country_params(&self) -> Vec<(&'static str, String)> {
         match self.country_code.clone() {
             Some(country) => vec![("countryCode", country)],
             None => Vec::new(),
@@ -3362,10 +3420,24 @@ fn basic_auth(client_id: &str, client_secret: &str) -> String {
     )
 }
 
+/// A random (version 4) UUID, for idempotency keys.
+fn random_uuid() -> Result<String, String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|error| format!("could not generate a request id: {error}"))?;
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    Ok(format!("{}-{}-{}-{}-{}", &hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..]))
+}
+
 fn api_error_message(status: u16, body: &str) -> String {
     let detail = serde_json::from_str::<Value>(body)
         .ok()
         .and_then(|value| {
+            // The JSON:API gateway (`openapi.tidal.com`) lists its errors.
+            if let Some(message) = value.pointer("/errors/0/detail").and_then(Value::as_str) {
+                return Some(message.to_string());
+            }
             for key in ["userMessage", "error_description", "message", "error"] {
                 if let Some(message) = value.get(key).and_then(Value::as_str) {
                     if !message.is_empty() {
@@ -3415,7 +3487,7 @@ fn extract_authorization_code(input: &str) -> Option<String> {
     }
 }
 
-fn percent_decode(value: &str) -> String {
+pub(crate) fn percent_decode(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut output = Vec::with_capacity(bytes.len());
     let mut index = 0usize;

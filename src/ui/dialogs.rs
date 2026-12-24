@@ -27,6 +27,8 @@ pub(crate) enum Dialog {
     /// The album page's review, in full: the header shows a three-line preview with a "More"
     /// button, which opens this.
     AlbumReview(AlbumReviewDialog),
+    /// One of Studio's dialogs.
+    Studio(crate::ui::studio::StudioDialog),
 }
 
 /// An album's review as the modal shows it: the album it belongs to and TIDAL's whole text.
@@ -53,6 +55,7 @@ pub(crate) fn dialog(s: &Ui, p: Palette) -> El {
         Dialog::ConfirmDelete { title, .. } => confirm_delete(p, title),
         Dialog::TrackInfo(info) => track_info(p, info),
         Dialog::AlbumReview(review) => album_review(p, review),
+        Dialog::Studio(dialog) => crate::ui::studio_dialogs::dialog(s, p, dialog),
     }
 }
 
@@ -98,12 +101,12 @@ fn album_review(p: Palette, review: &AlbumReviewDialog) -> El {
 }
 
 /// The shared card shell: a title, the body and a footer row of buttons.
-fn card(p: Palette, key: &str, title: &str, body: El, footer: El) -> El {
+pub(crate) fn card(p: Palette, key: &str, title: &str, body: El, footer: El) -> El {
     card_sized(p, key, title, 440.0, body, footer)
 }
 
 /// [`card`] at a given width: the album review holds prose and asks for a wider one.
-fn card_sized(p: Palette, key: &str, title: &str, width: f32, body: El, footer: El) -> El {
+pub(crate) fn card_sized(p: Palette, key: &str, title: &str, width: f32, body: El, footer: El) -> El {
     col()
         .key(key.to_owned())
         .w(width)
@@ -255,12 +258,12 @@ fn field(p: Palette, label: &str, value: String) -> El {
 }
 
 /// The small caps label above a form field.
-fn field_label(label: &str, p: Palette) -> El {
+pub(crate) fn field_label(label: &str, p: Palette) -> El {
     text(label.to_owned()).font(CAPS).color(p.faint).w_full()
 }
 
 /// A filled button; `danger` tints it red for destructive confirmations.
-fn primary(
+pub(crate) fn primary(
     p: Palette,
     label: &str,
     enabled: bool,
@@ -288,7 +291,7 @@ fn primary(
 }
 
 /// The red, destructive counterpart of [`primary`], used for "Delete".
-fn danger_button(
+pub(crate) fn danger_button(
     p: Palette,
     label: &str,
     enabled: bool,

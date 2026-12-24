@@ -6,7 +6,7 @@ use rune::{Color, El, Icon, ScrollSpec, TextStyle, Tx, col, el, icon, row, text}
 use crate::app::{Login, Notice, Page, Ui};
 use crate::history::Route;
 use crate::theme::{
-    ICON_COLLECTION, ICON_EXPLORE, ICON_FOLDER, ICON_NOTE, ICON_PLUS, ICON_TIDAL, SIDEBAR_W,
+    ICON_COLLECTION, ICON_EXPLORE, ICON_FOLDER, ICON_NOTE, ICON_PLUS, ICON_STUDIO, ICON_TIDAL, SIDEBAR_W,
     SMALL, TRACK, Palette,
 };
 use crate::widgets::{cover_art, track_count};
@@ -28,6 +28,7 @@ pub(crate) fn sidebar(s: &Ui, p: Palette) -> El {
                 .child(nav_item(p, "Music", &ICON_NOTE, Route::Home, matches!(s.page, Page::Home | Page::Mixes | Page::Mix)))
                 .child(nav_item(p, "Explore", &ICON_EXPLORE, Route::Explore, s.page == Page::Explore))
                 .child(nav_item(p, "Collection", &ICON_COLLECTION, Route::Collection, s.page == Page::Collection))
+                .child(nav_item(p, "Studio", &ICON_STUDIO, Route::Studio, matches!(s.page, Page::Studio | Page::StudioRelease)))
                 .child(local_item(p, matches!(s.page, Page::Local | Page::LocalAlbum | Page::LocalArtist))),
         );
     if matches!(&s.login, Login::LoggedIn) {

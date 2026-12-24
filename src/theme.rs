@@ -93,6 +93,11 @@ pub(crate) static ICON_FOLDER: Icon = Icon {
     view: 24.0,
     body: r#"<path d="M4 7a2 2 0 0 1 2-2h3.5l2 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>"#,
 };
+pub(crate) static ICON_STUDIO: Icon = Icon {
+    name: "studio",
+    view: 24.0,
+    body: r#"<rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>"#,
+};
 pub(crate) static ICON_HEART: Icon = Icon {
     name: "heart",
     view: 24.0,

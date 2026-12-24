@@ -486,6 +486,13 @@ fn walk(dir: &Path, files: &mut Vec<PathBuf>) {
     }
 }
 
+/// Every playable file under `dir`, in no particular order.
+pub(crate) fn music_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    walk(dir, &mut files);
+    files
+}
+
 pub(crate) fn is_music_file(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())

@@ -33,6 +33,9 @@ pub(crate) mod settings_lastfm;
 pub(crate) mod settings_local;
 pub(crate) mod settings_widgets;
 pub(crate) mod sidebar;
+pub(crate) mod studio;
+pub(crate) mod studio_dialogs;
+pub(crate) mod studio_pages;
 pub(crate) mod topbar;
 pub(crate) mod tracks;
 pub(crate) mod video;
@@ -95,9 +98,14 @@ pub(crate) fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
         .w_full()
         .h_full()
         .fill(p.bg)
-        // Files dropped from another app play as a one-off queue, like `tsun song.flac`.
+        // Files dropped from another app play as a one-off queue, like `tsun song.flac`; on a
+        // Studio page they are for uploading.
         .on_drop_files(|s: &mut Ui, files: &[std::path::PathBuf], _: &mut rune::Tx| {
-            s.play_local_paths(files.to_vec())
+            if s.studio_takes_drops() {
+                s.studio_drop(files)
+            } else {
+                s.play_local_paths(files.to_vec())
+            }
         })
         .child(body);
     // The footer only exists once the user has chosen a track to play.
@@ -251,6 +259,8 @@ pub(crate) fn content(s: &Ui, p: Palette) -> El {
                 },
                 _ => el(),
             },
+            Page::Studio => studio_pages::studio_content(s, p),
+            Page::StudioRelease => studio_pages::studio_release_content(s, p),
             Page::Settings => settings::settings_content(s, p),
         }
     } else {

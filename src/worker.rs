@@ -936,6 +936,11 @@ impl Worker {
                     // next, so an edit further down the queue does not restart it.
                     self.arm_preload();
                 }
+                Cmd::Studio(request) => {
+                    if let Some(event) = crate::studio::handle(self.backend.client.as_mut(), request) {
+                        emit(Ev::Studio(event));
+                    }
+                }
                 Cmd::Stop => {
                     self.playing_seq = None;
                     self.current_id = None;

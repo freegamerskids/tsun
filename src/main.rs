@@ -26,6 +26,8 @@ mod paths;
 mod playback;
 mod recent;
 mod settings;
+mod studio;
+mod studio_upload;
 mod theme;
 mod tidal;
 mod ui;

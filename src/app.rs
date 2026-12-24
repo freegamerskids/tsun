@@ -30,6 +30,7 @@ use crate::tidal::{
 use crate::ui::cards::ViewAll;
 use crate::ui::context_menu::MenuState;
 use crate::ui::dialogs::{AlbumReviewDialog, Dialog, TrackInfo};
+use crate::ui::studio::StudioState;
 use crate::ui::tracks::{Derived, DerivedLibrary, DerivedTracks, Tracks};
 use crate::video;
 use crate::worker::{worker, PollTrace};
@@ -123,6 +124,8 @@ pub(crate) enum Cmd {
     /// repeat-all/one, where the worker repeats the list itself rather than stopping at the end
     /// of it.
     SetUpcoming { after: Option<u64>, tracks: Vec<Upcoming>, cyclic: bool },
+    /// A Studio request: the user's own uploads, folders and insights.
+    Studio(crate::studio::Request),
     Stop,
     Logout,
 }
@@ -190,14 +193,17 @@ pub(crate) enum Ev {
     /// A desktop transport request (a media key or the tray) that the worker could not apply
     /// itself because no track was playing: the UI starts playback when it next runs.
     TransportRequest(MprisTransport),
+    /// The answer to a [`Cmd::Studio`].
+    Studio(crate::studio::Event),
     Stopped,
 }
 
 // ---------------------------------------------------------------------------------------------
 // UI state
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub(crate) enum SearchState {
+    #[default]
     Idle,
     Searching,
     Done,
@@ -221,6 +227,10 @@ pub(crate) enum Page {
     LocalArtist,
     /// One carousel's whole list, opened by its header's "View all" button.
     ViewAll,
+    /// The user's own uploads (and its folders) and insights.
+    Studio,
+    /// One of the user's own releases.
+    StudioRelease,
     Settings,
 }
 
@@ -670,6 +680,8 @@ pub(crate) struct Ui {
     /// Art the last frame drew that the cache does not hold yet: `poll` asks the fetch threads
     /// for it, so only what a surface shows is ever fetched or decoded.
     pub(crate) art_wanted: std::cell::RefCell<Vec<(ArtKind, String)>>,
+    /// The Studio pages, dialogs and uploads.
+    pub(crate) studio: StudioState,
 }
 
 /// A fresh history, already on Home so Back has somewhere to return to.
@@ -878,6 +890,7 @@ pub(crate) fn init() -> Ui {
         artist_top: DerivedTracks::default(),
         queue_tracks: DerivedTracks::default(),
         art_wanted: std::cell::RefCell::new(Vec::new()),
+        studio: StudioState::default(),
     };
     // Push the loaded preferences to the worker; the channel buffers them until the worker
     // starts draining in `setup`.
@@ -892,6 +905,7 @@ pub(crate) fn init() -> Ui {
 pub(crate) fn setup(s: &mut Ui, waker: Waker) {
     let Some(cmd_rx) = s.cmd_rx.take() else { return };
     let Some(ev_tx) = s.ev_tx.take() else { return };
+    s.studio.start(s.cmd_tx.clone(), waker.clone());
     s.artwork = Some(art::Artwork::new(waker.clone()));
     // Everything that follows playback is driven from the media hub, whose relay thread the
     // worker feeds: Discord, Last.fm, MPRIS and notifications then keep up even while the
@@ -1174,6 +1188,7 @@ pub(crate) fn poll(s: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
         changed |= covers.poll();
     }
     changed |= tick_search_suggestions(s, clock, tx);
+    changed |= s.tick_studio(clock, tx);
     if s.video.is_some() {
         // The pixel surface's own wake does not reliably repaint the window (frames only
         // showed up when something else changed), so the poll watches the frame counter and
@@ -1425,9 +1440,11 @@ impl Ui {
                     self.carousel_offsets.clear();
                     self.view_all.clear();
                     self.clear_lyrics();
+                    self.studio.reset();
                     self.history.reset(Route::Home);
                 }
             }
+            Ev::Studio(event) => self.apply_studio(event),
             Ev::InitFailed(error) => {
                 self.login = Login::InitFailed(error);
             }
@@ -2349,6 +2366,7 @@ impl Ui {
             }
             // A "View all" page holds a frozen snapshot: there is nothing to re-fetch.
             Page::ViewAll => {}
+            Page::Studio | Page::StudioRelease => self.refresh_studio(),
             Page::Settings => {}
         }
     }
@@ -2400,6 +2418,9 @@ impl Ui {
             // The snapshot is already in the map: the page reads it from the route's id. The
             // visit counter makes the page it mounts start at the top every time it is opened.
             Route::ViewAll(_) => self.view_all_visit = self.view_all_visit.wrapping_add(1),
+            Route::Studio => self.load_studio(crate::studio::ROOT_FOLDER),
+            Route::StudioFolder(id) => self.load_studio(&id),
+            Route::StudioRelease(id) => self.load_studio_release(id),
         }
     }
 

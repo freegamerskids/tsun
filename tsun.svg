@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- tsun: a tsunami curling around a play triangle. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1b33"/><stop offset="1" stop-color="#06101f"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff0e6"/><stop offset=".55" stop-color="#22b3c8"/><stop offset="1" stop-color="#0f6fa3"/></linearGradient>
+    <clipPath id="body"><path d="M0 512V418C58 396 84 332 104 258C136 138 220 56 326 56C428 56 492 130 482 236C458 186 412 158 356 162C274 168 224 234 234 308C246 390 332 434 512 404V512z"/></clipPath>
+    <clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <path fill="url(#wave)" d="M0 512V418C58 396 84 332 104 258C136 138 220 56 326 56C428 56 492 130 482 236C458 186 412 158 356 162C274 168 224 234 234 308C246 390 332 434 512 404V512z"/>
+    <g clip-path="url(#body)">
+      <path fill="none" stroke="#0f7fae" stroke-opacity=".7" stroke-width="26" d="M70 520C140 470 160 392 176 312C196 190 262 128 352 126C420 124 460 156 486 240"/>
+      <path fill="#fff" d="M70 340C104 196 190 40 326 40C460 40 520 140 490 250C462 146 402 92 326 94C216 98 142 196 70 340z"/>
+    </g>
+    <path fill="#fff" d="M304 236v124l104-62z"/>
+    <g fill="#fff"><circle cx="452" cy="58" r="13"/><circle cx="488" cy="98" r="8"/><circle cx="410" cy="34" r="8"/></g>
+  </g>
+</svg>

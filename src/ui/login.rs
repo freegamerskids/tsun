@@ -4,7 +4,7 @@
 use rune::{El, ScrollSpec, TextStyle, Tx, col, el, icon, row, text, text_input};
 
 use crate::app::{Login, Notice, Ui};
-use crate::theme::{BODY, H1, H2, ICON_NOTE, SMALL, Palette};
+use crate::theme::{BODY, H1, H2, ICON_TSUN, SMALL, Palette};
 use crate::widgets::{primary_button, secondary_button, section_label};
 
 pub(crate) fn sign_in_content(s: &Ui, p: Palette) -> El {
@@ -16,7 +16,7 @@ pub(crate) fn sign_in_content(s: &Ui, p: Palette) -> El {
         .fill(p.card)
         .border(1.0, p.border)
         .shadow(0.0, 40.0, rune::Color::BLACK.alpha(0.35))
-        .child(icon(&ICON_NOTE, 34.0).color(p.accent));
+        .child(icon(&ICON_TSUN, 44.0).color(p.accent));
 
     match &s.login {
         Login::Checking => {

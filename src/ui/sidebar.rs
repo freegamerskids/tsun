@@ -1,4 +1,4 @@
-//! Left navigation: the TIDAL mark, the Music/Explore/Collection nav items and the playlist
+//! Left navigation: the tsun mark, the Music/Explore/Collection nav items and the playlist
 //! list, which shows for signed-in users only.
 
 use rune::{Color, El, Icon, ScrollSpec, TextStyle, Tx, col, el, icon, row, text};
@@ -6,7 +6,7 @@ use rune::{Color, El, Icon, ScrollSpec, TextStyle, Tx, col, el, icon, row, text}
 use crate::app::{Login, Notice, Page, Ui};
 use crate::history::Route;
 use crate::theme::{
-    ICON_COLLECTION, ICON_EXPLORE, ICON_FOLDER, ICON_NOTE, ICON_PLUS, ICON_STUDIO, ICON_TIDAL, SIDEBAR_W,
+    ICON_COLLECTION, ICON_EXPLORE, ICON_FOLDER, ICON_NOTE, ICON_PLUS, ICON_STUDIO, ICON_TSUN, SIDEBAR_W,
     SMALL, TRACK, Palette,
 };
 use crate::widgets::{cover_art, track_count};
@@ -22,7 +22,7 @@ pub(crate) fn sidebar(s: &Ui, p: Palette) -> El {
         .gap(14.0)
         .fill(p.sidebar)
         .border(1.0, p.border)
-        .child(el().h(24.0).px(8.0).child(icon(&ICON_TIDAL, 24.0).color(p.text)))
+        .child(el().h(28.0).px(8.0).child(icon(&ICON_TSUN, 28.0).label("tsun").color(p.text)))
         .child(
             col().w_full().gap(2.0)
                 .child(nav_item(p, "Music", &ICON_NOTE, Route::Home, matches!(s.page, Page::Home | Page::Mixes | Page::Mix)))

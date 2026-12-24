@@ -1000,43 +1000,13 @@ fn transport_is_playing(s: &Ui) -> bool {
     s.now_playing.is_some() && !s.paused
 }
 
-/// Builds the tray icon: a filled disc with a play triangle cut out, legible on
-/// both light and dark panels. Straight (not premultiplied) RGBA.
+/// The tray icon: the one-colour logo (`tsun-white.svg`) at 64 px, like the other white marks of
+/// a dark panel.
 fn tray_icon() -> TrayIcon {
-    const SIZE: u32 = 32;
-    let centre = (SIZE as f32 - 1.0) / 2.0;
-    let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
-    // A point inside the triangle with vertices `a`, `b`, `c`.
-    let in_triangle = |px: f32, py: f32, a: (f32, f32), b: (f32, f32), c: (f32, f32)| {
-        let sign = |p1: (f32, f32), p2: (f32, f32), p3: (f32, f32)| {
-            (p1.0 - p3.0) * (p2.1 - p3.1) - (p2.0 - p3.0) * (p1.1 - p3.1)
-        };
-        let d1 = sign((px, py), a, b);
-        let d2 = sign((px, py), b, c);
-        let d3 = sign((px, py), c, a);
-        let has_negative = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
-        let has_positive = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
-        !(has_negative && has_positive)
-    };
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let dx = x as f32 - centre;
-            let dy = y as f32 - centre;
-            if (dx * dx + dy * dy).sqrt() > 15.5 {
-                continue;
-            }
-            let index = ((y * SIZE + x) * 4) as usize;
-            if in_triangle(dx, dy, (-4.5, -7.0), (-4.5, 7.0), (7.0, 0.0)) {
-                // The triangle is cut out (transparent), so the panel shows through.
-                continue;
-            }
-            rgba[index] = 0x3b;
-            rgba[index + 1] = 0xd0;
-            rgba[index + 2] = 0xd0;
-            rgba[index + 3] = 0xff;
-        }
-    }
-    TrayIcon::rgba(SIZE, SIZE, rgba)
+    let logo = image::load_from_memory(include_bytes!("tray.png"))
+        .expect("the bundled tray icon is a valid PNG")
+        .into_rgba8();
+    TrayIcon::rgba(logo.width(), logo.height(), logo.into_raw())
 }
 
 /// Creates the status-notifier tray, if this session has one and we are not headless.
@@ -4197,6 +4167,12 @@ pub(crate) fn on_key(s: &mut Ui, ev: &KeyEvent, tx: &mut Tx) -> bool {
 mod tests {
     use super::*;
     use crate::tidal::Track;
+
+    /// The tray icon is decoded at startup, so a bad file would stop the app from opening.
+    #[test]
+    fn the_bundled_tray_icon_decodes() {
+        tray_icon();
+    }
 
     fn drain(s: &Ui) {
         if let Some(rx) = &s.cmd_rx {
